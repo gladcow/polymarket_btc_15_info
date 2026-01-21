@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"polymarket_btc_15_info/internal/models"
 	"time"
 )
 
@@ -47,6 +48,24 @@ func (m *Market) GetUpPrices() (*Prices, error) {
 func (m *Market) GetDownPrices() (*Prices, error) {
 	url := fmt.Sprint("%s/book?token_id=%s", m.clobApiBaseUrl, m.downTokenId)
 	return getOrderBook(url)
+}
+
+func (m *Market) Resolved() (bool, uint8, error) {
+	return false, 0, nil
+}
+
+func (m *Market) Info() (*models.MarketInfo, error) {
+	resolved, winner, err := m.Resolved()
+	if err != nil {
+		return nil, err
+	}
+	if winner != 0 && winner != 1 {
+		return nil, fmt.Errorf("invalid winner: %d", winner)
+	}
+	return &models.MarketInfo{
+		Id:       m.id,
+		Resolved: resolved,
+	}, nil
 }
 
 type TokenInfo struct {

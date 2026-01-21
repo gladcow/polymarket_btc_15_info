@@ -18,61 +18,22 @@ package polymarket
 import (
 	"context"
 	"log"
-	"math/big"
 	"time"
-
-	"github.com/ethereum/go-ethereum/common"
-	"github.com/ethereum/go-ethereum/core/types"
-	"github.com/ethereum/go-ethereum/ethclient"
 )
 
-const TOP_ADDRESS_COUNT = 10
-
-type addressCount struct {
-	address common.Address
-	count   int
-}
-
 type Service struct {
-	client              *ethclient.Client
-	signer              types.Signer
-	requestInterval     time.Duration
-	resetIntervalBlocks uint64
-	addressCounts       map[common.Address]int
-	addresses           [TOP_ADDRESS_COUNT]addressCount
-	startBlock          uint64
-	currentBlock        uint64
-	lastUpdateBlock     uint64
+	requestInterval time.Duration
 }
 
 func NewService(
-	rpcUrl string,
-	chainID *big.Int,
 	interval time.Duration,
-	resetIntervalBlocks uint64,
 ) (*Service, error) {
-	client, err := ethclient.Dial(rpcUrl)
-	if err != nil {
-		return nil, err
-	}
 	return &Service{
-		client:              client,
-		signer:              types.LatestSignerForChainID(chainID),
-		requestInterval:     interval,
-		resetIntervalBlocks: resetIntervalBlocks,
-		addressCounts:       make(map[common.Address]int),
+		requestInterval: interval,
 	}, nil
 }
 
 func (s *Service) Start(ctx context.Context) error {
-	blockNumber, err := s.client.BlockNumber(ctx)
-	if err != nil {
-		return err
-	}
-	log.Printf("Start block number: %v", blockNumber)
-	s.startBlock = blockNumber
-	s.currentBlock = blockNumber
-
 	ticker := time.NewTicker(s.requestInterval)
 	defer ticker.Stop()
 	if err := s.request(ctx); err != nil {
@@ -91,35 +52,8 @@ func (s *Service) Start(ctx context.Context) error {
 }
 
 func (s *Service) Close() {
-	s.client.Close()
-}
-
-// AddressInfo represents an address with its count
-type AddressInfo struct {
-	Address string
-	Count   int
-}
-
-// GetAddresses returns the top addresses with their counts
-func (s *Service) GetAddresses() ([]AddressInfo, uint64, uint64) {
-	result := make([]AddressInfo, 0, TOP_ADDRESS_COUNT)
-	for i := 0; i < TOP_ADDRESS_COUNT; i++ {
-		if s.addresses[i].address != (common.Address{}) {
-			result = append(result, AddressInfo{
-				Address: s.addresses[i].address.String(),
-				Count:   s.addresses[i].count,
-			})
-		}
-	}
-	return result, s.lastUpdateBlock, s.startBlock
-}
-
-// GetResetIntervalBlocks returns the configured reset interval in blocks
-func (s *Service) GetResetIntervalBlocks() uint64 {
-	return s.resetIntervalBlocks
 }
 
 func (s *Service) request(ctx context.Context) error {
-
 	return nil
 }
