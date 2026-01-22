@@ -4,29 +4,20 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"polymarket_btc_15_info/internal/models"
 	"time"
+
+	"polymarket_btc_15_info/internal/models"
 )
 
-type Market struct {
-	id             string
+type MarketSource struct {
 	gammaBaseUrl   string
 	clobApiBaseUrl string
-	upTokenId      string
-	downTokenId    string
 }
 
-func NewMarket(gammaBaseUrl string, clobApiBaseUrl string, slug string) (*Market, error) {
-	id, upTokenId, downTokenId, err := getInfo(gammaBaseUrl, slug)
-	if err != nil {
-		return nil, err
-	}
-	return &Market{
+func NewMarketSource(gammaBaseUrl string, clobApiBaseUrl string) (*MarketSource, error) {
+	return &MarketSource{
 		gammaBaseUrl:   gammaBaseUrl,
 		clobApiBaseUrl: clobApiBaseUrl,
-		id:             id,
-		upTokenId:      upTokenId,
-		downTokenId:    downTokenId,
 	}, nil
 }
 
@@ -40,31 +31,43 @@ type Prices struct {
 	BuyOrders  []Position `json:"asks"`
 }
 
-func (m *Market) GetUpPrices() (*Prices, error) {
-	url := fmt.Sprint("%s/book?token_id=%s", m.clobApiBaseUrl, m.upTokenId)
+func (m *MarketSource) GetPrices(tokenId string) (*Prices, error) {
+	url := fmt.Sprint("%s/book?token_id=%s", m.clobApiBaseUrl, tokenId)
 	return getOrderBook(url)
 }
 
-func (m *Market) GetDownPrices() (*Prices, error) {
-	url := fmt.Sprint("%s/book?token_id=%s", m.clobApiBaseUrl, m.downTokenId)
-	return getOrderBook(url)
-}
+func (m *MarketSource) Resolved(conditionId string) (bool, uint8, error) {
 
-func (m *Market) Resolved() (bool, uint8, error) {
 	return false, 0, nil
 }
 
-func (m *Market) Info() (*models.MarketInfo, error) {
-	resolved, winner, err := m.Resolved()
+func (m *MarketSource) Info(slotStart time.Time) (*models.MarketInfo, error) {
+	slug := getMarketSlug(slotStart)
+	conditionId, upTokenId, downTokenId, err := getInfo(m.clobApiBaseUrl, slug)
+	if err != nil {
+		return nil, err
+	}
+	resolved, winner, err := m.Resolved(conditionId)
 	if err != nil {
 		return nil, err
 	}
 	if winner != 0 && winner != 1 {
 		return nil, fmt.Errorf("invalid winner: %d", winner)
 	}
+	var winnerId string
+	if winner == 0 {
+		winnerId = upTokenId
+	} else {
+		winnerId = downTokenId
+	}
 	return &models.MarketInfo{
-		Id:       m.id,
-		Resolved: resolved,
+		Id:          conditionId,
+		Started:     models.FixedTime(slotStart),
+		Finished:    models.FixedTime(slotStart.Add(15 * time.Minute)),
+		UpTokenId:   upTokenId,
+		DownTokenId: downTokenId,
+		Resolved:    resolved,
+		Winner:      winnerId,
 	}, nil
 }
 
