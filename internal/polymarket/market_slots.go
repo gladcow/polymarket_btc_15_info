@@ -3,6 +3,10 @@ package polymarket
 import (
 	"fmt"
 	"time"
+
+	"polymarket_btc_15_info/internal/logger"
+
+	"go.uber.org/zap"
 )
 
 func getCurrentSlotStart() time.Time {
@@ -24,11 +28,15 @@ func slotIsActive(slotStart time.Time) bool {
 func waitUntilNextSlot(slotStart time.Time) {
 	nextSlotStart := getNextSlotStart(slotStart)
 	if time.Now().After(nextSlotStart) {
+		logger.Log.Debug("next slot already started", zap.Time("slot_start", slotStart), zap.Time("next_slot_start", nextSlotStart))
 		return
 	}
+	logger.Log.Info("waiting until next slot", zap.Time("slot_start", slotStart), zap.Time("next_slot_start", nextSlotStart))
 	time.Sleep(nextSlotStart.Sub(time.Now()))
 }
 
 func getMarketSlug(slotStart time.Time) string {
-	return fmt.Sprintf("btc-updown-15m-%d", slotStart.Unix())
+	slug := fmt.Sprintf("btc-updown-15m-%d", slotStart.Unix())
+	logger.Log.Debug("computed market slug", zap.Time("slot_start", slotStart), zap.String("slug", slug))
+	return slug
 }

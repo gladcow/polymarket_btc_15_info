@@ -8,6 +8,7 @@ import (
 func TestGetCurrentSlotStart(t *testing.T) {
 	slotStart := getCurrentSlotStart()
 	now := time.Now()
+	t.Logf("slotStart=%v now=%v", slotStart, now)
 
 	if slotStart.After(now) {
 		t.Fatalf("slot start should not be after now: %v > %v", slotStart, now)
@@ -24,6 +25,7 @@ func TestSlotStartNavigation(t *testing.T) {
 	base := time.Date(2026, time.January, 17, 12, 30, 0, 0, time.UTC)
 	next := getNextSlotStart(base)
 	prev := getPrevSlotStart(base)
+	t.Logf("base=%v next=%v prev=%v", base, next, prev)
 
 	if next != base.Add(15*time.Minute) {
 		t.Fatalf("next slot mismatch: got %v want %v", next, base.Add(15*time.Minute))
@@ -35,6 +37,7 @@ func TestSlotStartNavigation(t *testing.T) {
 
 func TestSlotIsActive(t *testing.T) {
 	currentSlot := time.Now().Truncate(15 * time.Minute)
+	t.Logf("currentSlot=%v", currentSlot)
 	if time.Now().Equal(currentSlot) {
 		time.Sleep(1 * time.Second)
 	}
@@ -58,6 +61,7 @@ func TestWaitUntilNextSlotPast(t *testing.T) {
 	base := time.Now().Truncate(15 * time.Minute)
 	slotStart := base.Add(-30 * time.Minute)
 	start := time.Now()
+	t.Logf("slotStart=%v", slotStart)
 	waitUntilNextSlot(slotStart)
 	elapsed := time.Since(start)
 
@@ -69,6 +73,7 @@ func TestWaitUntilNextSlotPast(t *testing.T) {
 func TestGetMarketSlug(t *testing.T) {
 	slotStart := time.Unix(1700000000, 0).UTC()
 	slug := getMarketSlug(slotStart)
+	t.Logf("slotStart=%v slug=%s", slotStart, slug)
 	expected := "btc-updown-15m-1700000000"
 	if slug != expected {
 		t.Fatalf("slug mismatch: got %q want %q", slug, expected)
