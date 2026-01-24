@@ -61,7 +61,6 @@ func main() {
 	if err != nil {
 		log.Fatalf("Failed to create polymarket service: %v", err)
 	}
-	defer service.Close()
 
 	errChan := make(chan error, 1) // err chan for service errors
 
