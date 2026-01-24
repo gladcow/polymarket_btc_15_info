@@ -17,30 +17,46 @@ package main
 
 import (
 	"context"
-	"flag"
 	"log"
 	"os"
 	"os/signal"
 	"polymarket_btc_15_info/internal/config"
-	"polymarket_btc_15_info/internal/dashboard"
+	"polymarket_btc_15_info/internal/logger"
 	"polymarket_btc_15_info/internal/polymarket"
 	"syscall"
+
+	"go.uber.org/zap"
 )
 
 func main() {
-	log.SetFlags(log.LstdFlags | log.Lshortfile)
-
-	configPath := flag.String("config", "config/config.yaml", "Path to configuration file")
-	//dataDir := flag.String("data-dir", "data", "Directory for persistent data")
-	flag.Parse()
-
-	cfg, err := config.LoadConfig(*configPath)
+	cfg, err := config.LoadConfig()
 	if err != nil {
 		log.Fatalf("Failed to load config: %v", err)
 	}
 
+	err = logger.Initialize(cfg.LogLevel)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	storage, err := initStorage(cfg)
+	if err != nil {
+		logger.Log.Fatal("failed to init storage", zap.Error(err))
+	}
+	defer func() {
+		err := storage.Close()
+		if err != nil {
+			logger.Log.Warn("failed to close storage", zap.Error(err))
+		}
+	}()
+
+	marketSource, err := polymarket.NewMarketSource(cfg.GammaURL, cfg.ClobApiURL, cfg.GraphQLURL)
+	if err != nil {
+		logger.Log.Fatal("failed to create market source", zap.Error(err))
+	}
+
 	service, err := polymarket.NewService(
-		cfg.RPCURL, cfg.ChainId, cfg.RequestInterval, cfg.ResetIntervalBlocks,
+		cfg.RequestInterval, marketSource, storage,
 	)
 	if err != nil {
 		log.Fatalf("Failed to create polymarket service: %v", err)
@@ -48,13 +64,6 @@ func main() {
 	defer service.Close()
 
 	errChan := make(chan error, 1) // err chan for service errors
-
-	uiSrv := dashboard.NewService(cfg.DashboardAddress, service)
-	go func() {
-		if err := uiSrv.Start(); err != nil {
-			errChan <- err
-		}
-	}()
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -75,13 +84,10 @@ func main() {
 		case sig := <-sigChan:
 			log.Printf("Received signal: %v", sig)
 			log.Println("Gracefully shutting down...")
-			uiSrv.Close(ctx)
-			cancel()
 			service.Close()
 			return
 		case err := <-errChan:
 			log.Printf("Service error: %v", err)
-			cancel()
 			os.Exit(1)
 		case <-ctx.Done():
 			log.Println("Context cancelled, shutting down...")

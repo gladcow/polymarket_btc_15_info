@@ -29,6 +29,7 @@ const (
 	defaultGraphQLURL       = "https://api.goldsky.com/api/public/project_cl6mb8i9h0003e201j6li0diw/subgraphs/pnl-subgraph/0.0.14/gn"
 	defaultRequestInterval  = 2 * time.Second
 	defaultDashboardAddress = ":3030"
+	defaultLogLevel         = "info"
 )
 
 type Config struct {
@@ -37,9 +38,11 @@ type Config struct {
 	GraphQLURL       string
 	RequestInterval  time.Duration
 	DashboardAddress string
+	LogLevel         string
+	DatabaseDSN      string
 }
 
-func LoadConfig(path string) (*Config, error) {
+func LoadConfig() (*Config, error) {
 	_ = loadEnvFile()
 
 	config := &Config{
@@ -48,6 +51,7 @@ func LoadConfig(path string) (*Config, error) {
 		GraphQLURL:       defaultGraphQLURL,
 		RequestInterval:  defaultRequestInterval,
 		DashboardAddress: defaultDashboardAddress,
+		LogLevel:         defaultLogLevel,
 	}
 
 	// Override with environment variables
@@ -71,6 +75,14 @@ func LoadConfig(path string) (*Config, error) {
 
 	if dashboardAddr := os.Getenv("DASHBOARD_ADDRESS"); dashboardAddr != "" {
 		config.DashboardAddress = dashboardAddr
+	}
+
+	if logLevel := os.Getenv("LOG_LEVEL"); logLevel != "" {
+		config.LogLevel = logLevel
+	}
+
+	if databaseDSN := os.Getenv("DATABASE_DSN"); databaseDSN != "" {
+		config.DatabaseDSN = databaseDSN
 	}
 
 	log.Printf("Config loaded: GAMMA_URL=%s, CLOB_URL=%s, GRAPHQL_URL=%s, REQUEST_INTERVAL=%s, DASHBOARD_ADDRESS=%s",

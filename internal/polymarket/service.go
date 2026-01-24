@@ -30,13 +30,13 @@ type Service struct {
 	currentInfo     *models.MarketInfo
 	prevSlotStart   time.Time
 	prevInfo        *models.MarketInfo
-	source          MarketSource
+	source          *MarketSource
 	db              storage.Storage
 }
 
 func NewService(
 	interval time.Duration,
-	source MarketSource,
+	source *MarketSource,
 	db storage.Storage,
 ) (*Service, error) {
 	return &Service{
