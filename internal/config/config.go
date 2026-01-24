@@ -26,6 +26,7 @@ import (
 const (
 	defaultGammaURL         = "https://gamma-api.polymarket.com"
 	defaultClobApiURL       = "https://clob.polymarket.com"
+	defaultGraphQLURL       = "https://api.goldsky.com/api/public/project_cl6mb8i9h0003e201j6li0diw/subgraphs/pnl-subgraph/0.0.14/gn"
 	defaultRequestInterval  = 2 * time.Second
 	defaultDashboardAddress = ":3030"
 )
@@ -33,6 +34,7 @@ const (
 type Config struct {
 	GammaURL         string
 	ClobApiURL       string
+	GraphQLURL       string
 	RequestInterval  time.Duration
 	DashboardAddress string
 }
@@ -43,6 +45,7 @@ func LoadConfig(path string) (*Config, error) {
 	config := &Config{
 		GammaURL:         defaultGammaURL,
 		ClobApiURL:       defaultClobApiURL,
+		GraphQLURL:       defaultGraphQLURL,
 		RequestInterval:  defaultRequestInterval,
 		DashboardAddress: defaultDashboardAddress,
 	}
@@ -56,6 +59,10 @@ func LoadConfig(path string) (*Config, error) {
 		config.ClobApiURL = clobURL
 	}
 
+	if graphQLURL := os.Getenv("GRAPHQL_URL"); graphQLURL != "" {
+		config.GraphQLURL = graphQLURL
+	}
+
 	if requestIntervalStr := os.Getenv("REQUEST_INTERVAL"); requestIntervalStr != "" {
 		if requestInterval, err := time.ParseDuration(requestIntervalStr); err == nil {
 			config.RequestInterval = requestInterval
@@ -66,8 +73,8 @@ func LoadConfig(path string) (*Config, error) {
 		config.DashboardAddress = dashboardAddr
 	}
 
-	log.Printf("Config loaded: GAMMA_URL=%s, CLOB_URL=%s, REQUEST_INTERVAL=%s, DASHBOARD_ADDRESS=%s",
-		config.GammaURL, config.ClobApiURL, config.RequestInterval, config.DashboardAddress)
+	log.Printf("Config loaded: GAMMA_URL=%s, CLOB_URL=%s, GRAPHQL_URL=%s, REQUEST_INTERVAL=%s, DASHBOARD_ADDRESS=%s",
+		config.GammaURL, config.ClobApiURL, config.GraphQLURL, config.RequestInterval, config.DashboardAddress)
 
 	return config, nil
 }

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strings"
 	"time"
 
 	"polymarket_btc_15_info/internal/models"
@@ -12,12 +13,14 @@ import (
 type MarketSource struct {
 	gammaBaseUrl   string
 	clobApiBaseUrl string
+	graphQLUrl     string
 }
 
-func NewMarketSource(gammaBaseUrl string, clobApiBaseUrl string) (*MarketSource, error) {
+func NewMarketSource(gammaBaseUrl string, clobApiBaseUrl string, graphQLUrl string) (*MarketSource, error) {
 	return &MarketSource{
 		gammaBaseUrl:   gammaBaseUrl,
 		clobApiBaseUrl: clobApiBaseUrl,
+		graphQLUrl:     graphQLUrl,
 	}, nil
 }
 
@@ -37,7 +40,46 @@ func (m *MarketSource) GetPrices(tokenId string) (*Prices, error) {
 }
 
 func (m *MarketSource) Resolved(conditionId string) (bool, uint8, error) {
+	query := fmt.Sprintf(`{
+		"query":{
+		  condition(id:"%s"){
+			id
+			positionIds
+			payoutNumerators
+			payoutDenominator
+		  }
+		} 
+	}`, conditionId)
+	client := &http.Client{
+		Timeout: 4 * time.Second,
+	}
+	resp, err := client.Post(m.graphQLUrl, "application/json",
+		strings.NewReader(query))
+	if err != nil {
+		return false, 0, err
+	}
+	defer resp.Body.Close()
 
+	if resp.StatusCode != http.StatusOK {
+		return false, 0, fmt.Errorf("HTTP %d: %s", resp.StatusCode, resp.Status)
+	}
+
+	reply := struct {
+		Data struct {
+			Condition struct {
+				PayoutNumerators  []uint `json:"payoutNumerators"`
+				PayoutDenominator uint   `json:"payoutDenominator"`
+			} `json:"condition"`
+		} `json:"data"`
+	}{}
+	if err := json.NewDecoder(resp.Body).Decode(&reply); err != nil {
+		return false, 0, err
+	}
+	for idx, numerator := range reply.Data.Condition.PayoutNumerators {
+		if numerator == reply.Data.Condition.PayoutDenominator {
+			return true, uint8(idx), nil
+		}
+	}
 	return false, 0, nil
 }
 
