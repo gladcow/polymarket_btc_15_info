@@ -94,8 +94,8 @@ func (m *MarketSource) Resolved(conditionId string) (bool, uint8, error) {
 
 func (m *MarketSource) Info(slotStart time.Time) (*models.MarketInfo, error) {
 	slug := getMarketSlug(slotStart)
-	logger.Log.Info("fetching market info", zap.Time("slot_start", slotStart), zap.String("slug", slug))
-	conditionId, upTokenId, downTokenId, err := getInfo(m.clobApiBaseUrl, slug)
+	logger.Log.Debug("fetching market info", zap.Time("slot_start", slotStart), zap.String("slug", slug))
+	conditionId, upTokenId, downTokenId, err := getInfo(m.gammaBaseUrl, slug)
 	if err != nil {
 		logger.Log.Warn("failed to fetch market info", zap.String("slug", slug), zap.Error(err))
 		return nil, err
@@ -130,13 +130,13 @@ type TokenInfo struct {
 	TokenId string `json:"token_id"`
 }
 type InfoResponse struct {
-	ConditionId string      `json:"conditionId"`
-	Tokens      []TokenInfo `json:"tokens"`
+	ConditionId string `json:"conditionId"`
+	Tokens      string `json:"clobTokenIds"`
 }
 
 func getInfo(gammaBaseUrl string, slug string) (string, string, string, error) {
 	url := fmt.Sprintf("%s/markets?slug=%s", gammaBaseUrl, slug)
-	logger.Log.Debug("fetching market info from gamma", zap.String("slug", slug), zap.String("url", url))
+	logger.Log.Info("fetching market info from gamma", zap.String("slug", slug), zap.String("url", url))
 	client := &http.Client{
 		Timeout: 4 * time.Second,
 	}
@@ -161,11 +161,17 @@ func getInfo(gammaBaseUrl string, slug string) (string, string, string, error) {
 		logger.Log.Warn("gamma response missing market info", zap.String("slug", slug))
 		return "", "", "", fmt.Errorf("no market condition id found")
 	}
-	if len(data[0].Tokens) < 2 {
+	logger.Log.Info("Tokens:", zap.String("tokens", data[0].Tokens))
+	var tokens []string
+	if err := json.NewDecoder(strings.NewReader(data[0].Tokens)).Decode(&tokens); err != nil {
+		logger.Log.Warn("failed to decode gamma response", zap.String("url", url), zap.Error(err))
+		return "", "", "", err
+	}
+	if len(tokens) != 2 {
 		logger.Log.Warn("gamma response missing tokens", zap.String("slug", slug))
 		return "", "", "", fmt.Errorf("no market tokens found")
 	}
-	return data[0].ConditionId, data[0].Tokens[0].TokenId, data[0].Tokens[1].TokenId, nil
+	return data[0].ConditionId, tokens[0], tokens[1], nil
 }
 
 func getOrderBook(url string) (*Prices, error) {

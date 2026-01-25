@@ -18,8 +18,11 @@ package config
 import (
 	"log"
 	"os"
+	"polymarket_btc_15_info/internal/logger"
 	"strings"
 	"time"
+
+	"go.uber.org/zap"
 )
 
 // default values
@@ -85,8 +88,11 @@ func LoadConfig() (*Config, error) {
 		config.DatabaseDSN = databaseDSN
 	}
 
-	log.Printf("Config loaded: GAMMA_URL=%s, CLOB_URL=%s, GRAPHQL_URL=%s, REQUEST_INTERVAL=%s, DASHBOARD_ADDRESS=%s",
-		config.GammaURL, config.ClobApiURL, config.GraphQLURL, config.RequestInterval, config.DashboardAddress)
+	logger.Log.Info("Config loaded", zap.String("GAMMA_URL", config.GammaURL),
+		zap.String("CLOB_URL", config.ClobApiURL),
+		zap.String("GRAPHQL_URL", config.GraphQLURL),
+		zap.Duration("REQUEST_INTERVAL", config.RequestInterval),
+	)
 
 	return config, nil
 }
