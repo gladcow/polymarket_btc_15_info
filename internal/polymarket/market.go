@@ -27,16 +27,6 @@ func NewMarketSource(gammaBaseUrl string, clobApiBaseUrl string, graphQLUrl stri
 	}, nil
 }
 
-type Position struct {
-	Price string `json:"price"`
-	Size  string `json:"size"`
-}
-
-type Prices struct {
-	SellOrders []Position `json:"bids"`
-	BuyOrders  []Position `json:"asks"`
-}
-
 func (m *MarketSource) GetPrices(tokenId string) (*Prices, error) {
 	url := fmt.Sprintf("%s/book?token_id=%s", m.clobApiBaseUrl, tokenId)
 	logger.Log.Debug("fetching order book", zap.String("token_id", tokenId), zap.String("url", url))
@@ -172,6 +162,16 @@ func getInfo(gammaBaseUrl string, slug string) (string, string, string, error) {
 	return data[0].ConditionId, tokens[0], tokens[1], nil
 }
 
+type Position struct {
+	Price float64 `json:"price"`
+	Size  float64 `json:"size"`
+}
+
+type Prices struct {
+	SellOrders []Position `json:"bids"`
+	BuyOrders  []Position `json:"asks"`
+}
+
 func getOrderBook(url string) (*Prices, error) {
 	logger.Log.Debug("fetching order book data", zap.String("url", url))
 	client := &http.Client{
@@ -188,10 +188,12 @@ func getOrderBook(url string) (*Prices, error) {
 		logger.Log.Warn("order book response non-200", zap.Int("status_code", resp.StatusCode), zap.String("status", resp.Status))
 		return nil, fmt.Errorf("HTTP %d: %s", resp.StatusCode, resp.Status)
 	}
-	var res Prices
+	var res struct {
+		Body Prices `json:"body"`
+	}
 	if err := json.NewDecoder(resp.Body).Decode(&res); err != nil {
 		logger.Log.Warn("failed to decode order book", zap.String("url", url), zap.Error(err))
 		return nil, err
 	}
-	return &res, nil
+	return &res.Body, nil
 }
