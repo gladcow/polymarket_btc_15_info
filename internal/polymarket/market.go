@@ -28,8 +28,8 @@ func NewMarketSource(gammaBaseUrl string, clobApiBaseUrl string, graphQLUrl stri
 }
 
 type Position struct {
-	Price float64 `json:"price"`
-	Size  float64 `json:"size"`
+	Price string `json:"price"`
+	Size  string `json:"size"`
 }
 
 type Prices struct {
