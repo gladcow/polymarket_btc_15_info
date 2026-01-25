@@ -38,7 +38,7 @@ type Prices struct {
 }
 
 func (m *MarketSource) GetPrices(tokenId string) (*Prices, error) {
-	url := fmt.Sprint("%s/book?token_id=%s", m.clobApiBaseUrl, tokenId)
+	url := fmt.Sprintf("%s/book?token_id=%s", m.clobApiBaseUrl, tokenId)
 	logger.Log.Debug("fetching order book", zap.String("token_id", tokenId), zap.String("url", url))
 	return getOrderBook(url)
 }
@@ -135,7 +135,7 @@ type InfoResponse struct {
 }
 
 func getInfo(gammaBaseUrl string, slug string) (string, string, string, error) {
-	url := fmt.Sprint("%s/markets?slug=%s", gammaBaseUrl, slug)
+	url := fmt.Sprintf("%s/markets?slug=%s", gammaBaseUrl, slug)
 	logger.Log.Debug("fetching market info from gamma", zap.String("slug", slug), zap.String("url", url))
 	client := &http.Client{
 		Timeout: 4 * time.Second,

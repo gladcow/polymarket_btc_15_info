@@ -22,8 +22,8 @@ COPY . .
 # -ldflags="-w -s" strips debug info to reduce binary size
 RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build \
     -ldflags="-w -s" \
-    -o polymarket_leaders \
-    ./main.go
+    -o polymarket_btc_15_info \
+    ./cmd/crawler
 
 # Run stage - minimal image
 FROM alpine:latest
@@ -39,7 +39,7 @@ RUN addgroup -g 1000 appuser && \
 WORKDIR /app
 
 # Copy binary from builder
-COPY --from=builder /build/polymarket_leaders .
+COPY --from=builder /build/polymarket_btc_15_info .
 
 # Copy config directory if it exists (optional, can be mounted as volume)
 # COPY --from=builder /build/config ./config
@@ -54,5 +54,5 @@ USER appuser
 EXPOSE 8080
 
 # Run the binary
-CMD ["./polymarket_leaders"]
+CMD ["./polymarket_btc_15_info"]
 
