@@ -45,21 +45,17 @@ func (m *MarketSource) GetPrices(tokenId string) (*Prices, error) {
 
 func (m *MarketSource) Resolved(conditionId string) (bool, uint8, error) {
 	logger.Log.Debug("checking market resolution", zap.String("condition_id", conditionId))
-	query := fmt.Sprintf(`{
-		"query":{
-		  condition(id:"%s"){
-			id
-			positionIds
-			payoutNumerators
-			payoutDenominator
-		  }
-		} 
-	}`, conditionId)
+	graphqlQuery := fmt.Sprintf(`query { condition(id: "%s") { id positionIds payoutNumerators payoutDenominator } }`, conditionId)
+	payload, err := json.Marshal(map[string]string{"query": graphqlQuery})
+	if err != nil {
+		logger.Log.Warn("failed to build graphQL request", zap.Error(err))
+		return false, 0, err
+	}
 	client := &http.Client{
 		Timeout: 4 * time.Second,
 	}
 	resp, err := client.Post(m.graphQLUrl, "application/json",
-		strings.NewReader(query))
+		strings.NewReader(string(payload)))
 	if err != nil {
 		logger.Log.Warn("failed to call graphQL", zap.Error(err))
 		return false, 0, err
@@ -72,19 +68,21 @@ func (m *MarketSource) Resolved(conditionId string) (bool, uint8, error) {
 	}
 
 	reply := struct {
-		Data struct {
-			Condition struct {
-				PayoutNumerators  []uint `json:"payoutNumerators"`
-				PayoutDenominator uint   `json:"payoutDenominator"`
-			} `json:"condition"`
-		} `json:"data"`
+		Body struct {
+			Data struct {
+				Condition struct {
+					PayoutNumerators  []uint `json:"payoutNumerators"`
+					PayoutDenominator uint   `json:"payoutDenominator"`
+				} `json:"condition"`
+			} `json:"data"`
+		} `json:"body"`
 	}{}
 	if err := json.NewDecoder(resp.Body).Decode(&reply); err != nil {
 		logger.Log.Warn("failed to decode graphQL response", zap.Error(err))
 		return false, 0, err
 	}
-	for idx, numerator := range reply.Data.Condition.PayoutNumerators {
-		if numerator == reply.Data.Condition.PayoutDenominator {
+	for idx, numerator := range reply.Body.Data.Condition.PayoutNumerators {
+		if numerator == reply.Body.Data.Condition.PayoutDenominator {
 			logger.Log.Info("market resolved", zap.String("condition_id", conditionId), zap.Uint("winner_index", uint(idx)))
 			return true, uint8(idx), nil
 		}
