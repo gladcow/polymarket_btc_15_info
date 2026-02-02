@@ -32,59 +32,10 @@ func NewPgStorage(dsn string) (*PgStorage, error) {
 		logger.Log.Error("Failed to open database", zap.Error(err))
 		return nil, err
 	}
-	err = initDB(db)
-	if err != nil {
-		logger.Log.Error("Failed to init database", zap.Error(err))
-		return nil, err
-	}
 	return &PgStorage{
 		db:   db,
 		exec: db,
 	}, nil
-}
-
-func initDB(db *sql.DB) error {
-	tx, err := db.Begin()
-	if err != nil {
-		logger.Log.Error("Failed to create exec transaction", zap.Error(err))
-		return err
-	}
-	defer func() {
-		err = tx.Rollback()
-		if err != nil {
-			logger.Log.Info("Failed to rollback exec transaction", zap.String("error", err.Error()))
-		}
-	}()
-
-	_, err = tx.Exec("CREATE TABLE IF NOT EXISTS markets (" +
-		"id varchar(64) PRIMARY KEY, " +
-		"started bigint NOT NULL, " +
-		"finished bigint NOT NULL, " +
-		"up_token_id varchar(64) NOT NULL, " +
-		"down_token_id varchar(64) NOT NULL, " +
-		"resolved boolean NOT NULL, " +
-		"winner varchar(64))")
-	if err != nil {
-		logger.Log.Error("Failed to create exec table", zap.Error(err))
-		return err
-	}
-	_, err = tx.Exec("CREATE TABLE IF NOT EXISTS market_prices (" +
-		"id bigserial PRIMARY KEY, " +
-		"market_id varchar(64) NOT NULL REFERENCES markets(id) ON DELETE CASCADE, " +
-		"query_time bigint NOT NULL, " +
-		"best_up_sell_price double precision NOT NULL, " +
-		"best_up_sell_size double precision NOT NULL, " +
-		"best_up_buy_price double precision NOT NULL, " +
-		"best_up_buy_size double precision NOT NULL, " +
-		"best_down_sell_price double precision NOT NULL, " +
-		"best_down_sell_size double precision NOT NULL, " +
-		"best_down_buy_price double precision NOT NULL, " +
-		"best_down_buy_size double precision NOT NULL)")
-	if err != nil {
-		logger.Log.Error("Failed to create exec table", zap.Error(err))
-		return err
-	}
-	return tx.Commit()
 }
 
 func (s *PgStorage) BeginTx() error {

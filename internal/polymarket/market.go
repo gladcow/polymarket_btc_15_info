@@ -42,7 +42,7 @@ func (m *MarketSource) Resolved(conditionId string) (bool, uint8, error) {
 		return false, 0, err
 	}
 	client := &http.Client{
-		Timeout: 4 * time.Second,
+		//Timeout: 10 * time.Second,
 	}
 	resp, err := client.Post(m.graphQLUrl, "application/json",
 		strings.NewReader(string(payload)))
@@ -126,7 +126,7 @@ func getInfo(gammaBaseUrl string, slug string) (string, string, string, error) {
 	url := fmt.Sprintf("%s/markets?slug=%s", gammaBaseUrl, slug)
 	logger.Log.Info("fetching market info from gamma", zap.String("slug", slug), zap.String("url", url))
 	client := &http.Client{
-		Timeout: 4 * time.Second,
+		//Timeout: 10 * time.Second,
 	}
 	resp, err := client.Get(url)
 	if err != nil {
@@ -175,7 +175,7 @@ type Prices struct {
 func getOrderBook(url string) (*Prices, error) {
 	logger.Log.Debug("fetching order book data", zap.String("url", url))
 	client := &http.Client{
-		Timeout: 4 * time.Second,
+		//Timeout: 10 * time.Second,
 	}
 	resp, err := client.Get(url)
 	if err != nil {
